@@ -1,0 +1,38 @@
+{
+  "name": "databricks-jdbc-sink",
+  "config": {
+    "connector.class": "io.debezium.connector.jdbc.JdbcSinkConnector",
+    "tasks.max": "1",
+
+    "topics": "events.orders",
+
+    "connection.url": "jdbc:databricks://${DATABRICKS_HOST}:443;HttpPath=${DATABRICKS_HTTP_PATH};AuthMech=3;ConnCatalog=${DATABRICKS_CATALOG};ConnSchema=${DATABRICKS_SCHEMA};SSL=1;UserAgentEntry=kafka-connect-demo",
+    "connection.username": "token",
+    "connection.password": "${DATABRICKS_TOKEN}",
+
+    "hibernate.connection.driver_class": "com.databricks.client.jdbc.Driver",
+    "hibernate.dialect": "org.hibernate.dialect.HSQLDialect",
+    "hibernate.jdbc.use_get_generated_keys": "false",
+    "hibernate.connection.autocommit": "true",
+    "hibernate.connection.provider_disables_autocommit": "true",
+
+    "insert.mode": "insert",
+    "delete.enabled": "false",
+    "primary.key.mode": "none",
+    "schema.evolution": "none",
+    "quote.identifiers": "false",
+
+    "collection.name.format": "${DATABRICKS_SCHEMA}.${DATABRICKS_TABLE}",
+    "table.name.format": "${DATABRICKS_SCHEMA}.${DATABRICKS_TABLE}",
+
+    "batch.size": "100",
+
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "true",
+
+    "errors.tolerance": "all",
+    "errors.log.enable": "true",
+    "errors.log.include.messages": "true"
+  }
+}

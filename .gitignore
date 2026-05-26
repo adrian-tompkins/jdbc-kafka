@@ -1,0 +1,5 @@
+.env
+*.log
+__pycache__/
+connect/DatabricksJDBC.jar
+scripts/sink-config.json
