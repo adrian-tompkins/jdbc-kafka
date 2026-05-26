@@ -11,10 +11,12 @@ the `fevm` profile workspace (`fevm-adrian-demo.cloud.databricks.com`), landing 
    cp .env.example .env
    # paste DATABRICKS_TOKEN
    ```
-2. Pre-create the Delta target table (the JDBC sink can't auto-create on Databricks via Hibernate):
+2. Pre-create the Delta target tables (the JDBC sink can't auto-create on Databricks via Hibernate):
    ```sh
-   databricks --profile fevm api post /api/2.0/sql/statements \
-     --json '{"warehouse_id":"243e1f3cb117a279","statement":"'"$(tr '\n' ' ' < scripts/create-table.sql)"'","wait_timeout":"30s"}'
+   for f in scripts/create-table.sql scripts/create-silver-table.sql; do
+     databricks --profile fevm api post /api/2.0/sql/statements \
+       --json '{"warehouse_id":"243e1f3cb117a279","statement":"'"$(tr '\n' ' ' < $f)"'","wait_timeout":"30s"}'
+   done
    ```
 3. Download the Databricks JDBC driver jar (~38 MB, gitignored). The Dockerfile expects `connect/DatabricksJDBC.jar`:
    ```sh
@@ -34,18 +36,35 @@ docker compose logs -f connect
 Verify rows landing:
 
 ```sh
+# Bronze (append-only, has duplicates from sink retries since there's no PK):
 databricks --profile fevm api post /api/2.0/sql/statements \
   --json '{"warehouse_id":"243e1f3cb117a279","statement":"SELECT COUNT(*), MAX(id) FROM adrian_demo_catalog.kafka_connect_test.orders_raw","wait_timeout":"30s"}'
+
+# Silver (current-state, deduped by id):
+databricks --profile fevm api post /api/2.0/sql/statements \
+  --json '{"warehouse_id":"243e1f3cb117a279","statement":"SELECT COUNT(*), COUNT(DISTINCT id), MAX(id) FROM adrian_demo_catalog.kafka_connect_test.orders_current","wait_timeout":"30s"}'
+```
+
+## Data flow
+
+```
+producer → kafka → kafka-connect (Debezium JDBC sink) → orders_raw  (bronze, append-only)
+                                                            ↓
+                                            merger (MERGE INTO every 30s, dedupe by id)
+                                                            ↓
+                                                       orders_current  (silver, keyed by id)
 ```
 
 ## What's in the box
 
-- `docker-compose.yml` — Zookeeper, Kafka, Kafka Connect (custom build, heap capped at 768M for Colima fit), Python producer.
+- `docker-compose.yml` — Zookeeper, Kafka, Kafka Connect (custom build, heap capped at 768M for Colima fit), Python producer, Python merger.
 - `connect/Dockerfile` — `cp-kafka-connect:7.6.0` + Debezium JDBC sink 2.5.4.Final (from `maven-proxy.cloud.databricks.com`) + official Databricks JDBC driver `DatabricksJDBC.jar`. Also removes `jackson-module-scala_2.13` from the worker classpath (see below).
 - `producer/producer.py` — emits schema-aware JSON order events to `events.orders`.
+- `merger/merger.py` — calls the Databricks SQL Statements API every 30s to `MERGE INTO orders_current` from `orders_raw`, deduplicating by `id` and keeping the latest `created_at`. Idempotent; safe to restart.
 - `scripts/sink-config.json.template` — Debezium JDBC sink config; rendered with envsubst.
 - `scripts/register-sink.sh` — renders + POSTs the connector config to Connect REST.
-- `scripts/create-table.sql` — DDL for the target Delta table.
+- `scripts/create-table.sql` — DDL for the bronze Delta table.
+- `scripts/create-silver-table.sql` — DDL for the silver `orders_current` table.
 
 ## Gotchas discovered the hard way
 
