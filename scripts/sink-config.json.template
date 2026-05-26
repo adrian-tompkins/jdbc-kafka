@@ -11,14 +11,15 @@
     "connection.password": "${DATABRICKS_TOKEN}",
 
     "hibernate.connection.driver_class": "com.databricks.client.jdbc.Driver",
-    "hibernate.dialect": "org.hibernate.dialect.HSQLDialect",
+    "hibernate.dialect": "com.example.dbz.DatabricksHibernateDialect",
     "hibernate.jdbc.use_get_generated_keys": "false",
     "hibernate.connection.autocommit": "true",
     "hibernate.connection.provider_disables_autocommit": "true",
 
-    "insert.mode": "insert",
+    "insert.mode": "upsert",
     "delete.enabled": "false",
-    "primary.key.mode": "none",
+    "primary.key.mode": "record_value",
+    "primary.key.fields": "id",
     "schema.evolution": "none",
     "quote.identifiers": "false",
 

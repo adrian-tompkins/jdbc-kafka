@@ -36,7 +36,8 @@ services:
 
   connect:
     build:
-      context: ./connect
+      context: .
+      dockerfile: connect/Dockerfile
     depends_on:
       kafka:
         condition: service_healthy
@@ -77,13 +78,3 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
       TOPIC: events.orders
       INTERVAL_SECONDS: "1.0"
-
-  merger:
-    build:
-      context: ./merger
-    env_file:
-      - .env
-    environment:
-      MERGE_INTERVAL_SECONDS: "30"
-      BRONZE_TABLE: orders_raw
-      SILVER_TABLE: orders_current

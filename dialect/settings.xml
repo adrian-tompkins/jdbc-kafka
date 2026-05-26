@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- repo1.maven.org is null-routed by corp /etc/hosts; route everything through the internal proxy. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+    <mirrors>
+        <mirror>
+            <id>databricks-maven-proxy</id>
+            <name>Databricks Internal Maven Proxy</name>
+            <url>https://maven-proxy.cloud.databricks.com</url>
+            <mirrorOf>*</mirrorOf>
+        </mirror>
+    </mirrors>
+</settings>
